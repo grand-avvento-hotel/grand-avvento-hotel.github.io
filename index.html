@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0d2f45">
+  <title>Grand Avvento Hotel</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Avvento">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Pinyon+Script&family=Zilla+Slab:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="intro-attiva">
+
+  <!-- La facciata dell'hotel (disegnata da app.js) -->
+  <svg id="scena" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-label="Facciata dell'hotel: ogni finestra è un giorno"></svg>
+  <canvas id="neve" aria-hidden="true"></canvas>
+  <div class="vignetta" aria-hidden="true"></div>
+
+  <!-- L'interno della stanza -->
+  <div id="stanza" class="stanza" aria-hidden="true">
+    <svg id="stanza-svg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <!-- Comandi -->
+  <button id="indietro" class="tasto-tondo indietro" aria-label="Torna alla facciata">‹ <span>Facciata</span></button>
+  <button id="suono" class="tasto-tondo suono" aria-label="Sigla del film: attiva o disattiva">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12"/><circle cx="6.5" cy="17" r="2.6"/><circle cx="17.5" cy="15" r="2.6"/><path class="barrato" d="M3 3l18 18"/></svg>
+    <span class="etichetta">Sigla</span>
+    <span class="barre" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+  <div class="yt-nascosto" aria-hidden="true"><div id="yt-sigla"></div></div>
+  <button id="oggi" class="portachiavi"></button>
+  <div id="avviso" class="avviso" role="status"></div>
+
+  <!-- La lettera della camera -->
+  <article id="lettera" class="lettera" aria-live="polite">
+    <div class="carta">
+      <button class="chiudi-lettera" id="chiudi-lettera" aria-label="Chiudi">×</button>
+      <header class="intestazione">
+        <div class="hotel" id="l-hotel"></div>
+        <div class="servizio">Servizio in camera · Dicembre</div>
+      </header>
+      <div class="camera">Camera N° <span id="l-num"></span></div>
+      <div class="data" id="l-data"></div>
+      <div class="ornamento">✦ ❄ ✦</div>
+
+      <section id="l-prima">
+        <p class="indizio" id="l-indizio"></p>
+        <button class="sigillo" id="l-sigillo" aria-label="Rompi il sigillo e scopri la canzone">
+          <span class="meta sx"></span><span class="meta dx"></span>
+        </button>
+        <p class="istruzione" id="l-istruzione">Rompi il sigillo</p>
+      </section>
+
+      <section id="l-dopo" class="dopo">
+        <h2 id="l-titolo"></h2>
+        <p class="artista" id="l-artista"></p>
+        <div class="grammofono" id="l-gramm">
+          <button class="g-play" id="g-play" aria-label="Suona">▶</button>
+          <div class="g-barra" id="g-barra"><div class="g-avanz" id="g-avanz"></div></div>
+          <span class="g-tempo" id="g-tempo">0:00</span>
+          <div class="yt-box" id="yt-box"><div id="yt-player"></div></div>
+        </div>
+        <p class="g-stato" id="g-stato" role="status"></p>
+        <div class="player" id="l-spotify"></div>
+        <a class="ascolta-fuori" id="g-fuori" target="_blank" rel="noopener"></a>
+        <p class="nota" id="l-nota"></p>
+        <p class="firma">La Direzione</p>
+      </section>
+    </div>
+  </article>
+
+  <!-- La sorpresa di Natale -->
+  <div id="sorpresa" class="sorpresa" aria-hidden="true">
+    <button class="tasto-tondo chiudi-sorpresa" id="chiudi-sorpresa" aria-label="Chiudi la sorpresa">×</button>
+    <svg id="sorpresa-svg" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg" role="button" tabindex="0" aria-label="Apri la scatola"></svg>
+    <p class="sorpresa-invito" id="s-invito">Un pacchetto per te dalla pasticceria · tocca per aprire</p>
+    <article class="biglietto" id="s-biglietto">
+      <div class="b-hotel" id="s-hotel"></div>
+      <h2 id="s-titolo"></h2>
+      <div class="ornamento">✦ ❄ ✦</div>
+      <p id="s-testo"></p>
+      <p class="firma" id="s-firma"></p>
+    </article>
+  </div>
+
+  <!-- Schermata iniziale -->
+  <div id="intro" class="intro">
+    <div class="intro-cornice">
+      <p class="intro-piccolo">La Direzione del</p>
+      <h1 id="intro-nome"></h1>
+      <p class="intro-testo" id="intro-testo"></p>
+      <p class="intro-piccolo">Ventiquattro camere · Ventiquattro canzoni</p>
+      <button id="entra" class="entra">Entra nell'hotel</button>
+    </div>
+  </div>
+
+  <script src="songs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
