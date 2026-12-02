@@ -500,27 +500,60 @@
 
   // La sigla del film: suona in sottofondo nell'hotel, tace quando parte la canzone di una stanza
   const tastoSuono = $("suono");
+  const salvaMuto = () => { try { localStorage.setItem("muto", muto ? "1" : "0"); } catch (e) {} };
+
+  // La sigla del film. Il lettore YouTube (invisibile) sta proprio sopra il pulsante "Sigla":
+  // così il tocco sul pulsante arriva direttamente al lettore, e anche i telefoni lo lasciano suonare.
   const sigla = (() => {
     const ID = (typeof SIGLA !== "undefined" && SIGLA) || "duPMC7IEcFE";
     const VOL = 45;
-    let p = null, pronto = false, voluta = false, zitta = false, sfumatura = null;
+    const box = $("sigla-box");
+    let p = null, pronto = false, avviata = false, zitta = false, nostra = false, sfumatura = null, controllo = null;
     const suonando = () => pronto && p.getPlayerState && p.getPlayerState() === 1;
-    const aggiorna = () => tastoSuono.classList.toggle("suona", !muto && suonando());
 
-    function crea() {
+    function posiziona() {
+      // misure a riposo (senza l'animazione che fa pulsare il pulsante)
+      const t = tastoSuono;
+      Object.assign(box.style, { left: t.offsetLeft + "px", top: t.offsetTop + "px", width: t.offsetWidth + "px", height: t.offsetHeight + "px" });
+    }
+    addEventListener("resize", posiziona);
+
+    function prepara() {
       caricaYT().then((ok) => {
         if (!ok || p) return;
-        const vars = { playsinline: 1, loop: 1, playlist: ID, controls: 0, rel: 0 };
+        const vars = { playsinline: 1, loop: 1, playlist: ID, controls: 0, rel: 0, disablekb: 1 };
         if (location.protocol.startsWith("http")) vars.origin = location.origin;
         p = new YT.Player("yt-sigla", {
-          host: "https://www.youtube-nocookie.com", width: 200, height: 113, videoId: ID, playerVars: vars,
+          host: "https://www.youtube-nocookie.com", width: 320, height: 180, videoId: ID, playerVars: vars,
           events: {
-            onReady: () => { pronto = true; p.setVolume(VOL); if (voluta && !zitta) p.playVideo(); },
-            onStateChange: aggiorna,
+            onReady: () => { pronto = true; p.setVolume(VOL); posiziona(); box.classList.add("pronto"); if (avviata) prova(); },
+            onStateChange: (e) => cambiato(e.data),
           },
         });
       });
     }
+
+    function cambiato(st) {
+      if (st === 1) {
+        clearTimeout(controllo); invito(false);
+        if (muto) { muto = false; salvaMuto(); }
+      } else if (st === 2) {
+        if (nostra) nostra = false;          // pausa decisa da noi (parte la canzone della stanza)
+        else { muto = true; salvaMuto(); clearTimeout(controllo); tastoSuono.classList.remove("invito"); } // tocco sul pulsante
+      }
+      tastoSuono.classList.toggle("suona", st === 1);
+      aggiornaSuono();
+    }
+
+    function invito(si) { tastoSuono.classList.toggle("invito", si); aggiornaSuono(); }
+
+    function prova() {
+      if (!pronto || muto || zitta) return;
+      try { p.setVolume(VOL); p.playVideo(); } catch (e) {}
+      clearTimeout(controllo);
+      controllo = setTimeout(() => { if (!suonando() && !muto && !zitta) invito(true); }, 2500);
+    }
+
     function volume(da, a, ms, fine) {
       clearInterval(sfumatura);
       if (RIDOTTO) { p.setVolume(a); return fine && fine(); }
@@ -530,26 +563,35 @@
         if (k >= passi) { clearInterval(sfumatura); fine && fine(); }
       }, ms / passi);
     }
+
     return {
-      accendi() { voluta = true; if (!p) crea(); else if (pronto && !zitta) { p.setVolume(VOL); p.playVideo(); } },
-      spegni() { voluta = false; if (pronto) volume(p.getVolume(), 0, 500, () => p.pauseVideo()); },
-      pausa() { zitta = true; if (pronto && suonando()) volume(p.getVolume(), 0, 900, () => p.pauseVideo()); },
-      riprendi() { zitta = false; if (voluta && pronto) { p.setVolume(0); p.playVideo(); volume(0, VOL, 1500); } },
+      prepara, posiziona,
+      avvia() { avviata = true; posiziona(); prova(); },
+      pausa() {
+        zitta = true; clearTimeout(controllo); invito(false);
+        if (suonando()) { nostra = true; volume(p.getVolume(), 0, 900, () => p.pauseVideo()); }
+      },
+      riprendi() {
+        zitta = false;
+        if (!pronto || muto) return;
+        p.setVolume(0); prova(); volume(0, VOL, 1500);
+      },
     };
   })();
+  sigla.prepara(); // il lettore si prepara subito, così è pronto al primo tocco
 
   function aggiornaSuono() {
     tastoSuono.classList.toggle("attivo", !muto);
     tastoSuono.setAttribute("aria-pressed", String(!muto));
-    tastoSuono.querySelector(".etichetta").textContent = muto ? "Sigla spenta" : "Sigla";
+    tastoSuono.querySelector(".etichetta").textContent =
+      muto ? "Sigla spenta" : tastoSuono.classList.contains("invito") ? "Tocca per la sigla" : "Sigla";
+    requestAnimationFrame(() => sigla.posiziona()); // il lettore segue la nuova larghezza del pulsante
   }
   aggiornaSuono();
+  // Questo scatta solo finché il lettore non è pronto (dopo, il tocco arriva al lettore stesso)
   tastoSuono.onclick = () => {
-    muto = !muto;
-    try { localStorage.setItem("muto", muto ? "1" : "0"); } catch (e) {}
-    aggiornaSuono();
-    if (muto) sigla.spegni();
-    else { campanello(); if (!corrente) sigla.accendi(); }
+    muto = !muto; salvaMuto(); aggiornaSuono();
+    if (!muto) { campanello(); sigla.avvia(); }
   };
 
   function campanello(base = 1568, vol = 0.18) {
@@ -965,7 +1007,8 @@
 
   $("entra").onclick = async () => {
     campanello();
-    if (!muto) sigla.accendi();
+    if (!muto) sigla.avvia();
+    setTimeout(sigla.posiziona, 900);
     $("intro").classList.add("via");
     document.body.classList.remove("intro-attiva");
     occupato = true;

@@ -161,7 +161,13 @@ body.zoomato .vignetta { opacity: 1; }
 .barre i:nth-child(2) { animation-delay: .3s; }
 .barre i:nth-child(3) { animation-delay: .6s; }
 @keyframes equalizzatore { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
-.yt-nascosto { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: .01; pointer-events: none; }
+/* Lettore della sigla: invisibile, steso esattamente sopra il pulsante "Sigla" */
+.sigla-box { position: fixed; left: 0; top: 0; width: 1px; height: 1px; z-index: 11; overflow: hidden; opacity: .01; border-radius: 999px; pointer-events: none; }
+.sigla-box.pronto { pointer-events: auto; }
+body.intro-attiva .sigla-box { pointer-events: none; }
+.sigla-box iframe { position: absolute; left: 50%; top: 50%; width: 320px; height: 180px; transform: translate(-50%, -50%); border: 0; }
+.suono.invito { animation: invito-sigla 1.4s ease-in-out infinite; }
+@keyframes invito-sigla { 50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(233, 195, 111, .35); } }
 .indietro { left: calc(14px + env(safe-area-inset-left)); opacity: 0; pointer-events: none; transform: translateX(-12px); }
 body.zoomato .indietro { opacity: 1; pointer-events: auto; transform: none; }
 body.intro-attiva .tasto-tondo { opacity: 0; pointer-events: none; }
